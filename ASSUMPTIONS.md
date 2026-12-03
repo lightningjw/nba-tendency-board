@@ -279,6 +279,21 @@ Assumed, and worth knowing:
   Safari. Serving the app locally (`python -m http.server`) avoids the question.
 - **The daily cap is per process.** Two workers have two caps, and a restart resets the count.
 
+## Live mode and replay as live (step 3.4, 2026-12-03)
+
+- **Nothing was fetched to answer the feasibility question.** It rests on what was already established: the
+  CDN's refusals seen in November, the terms as read on 2026-11-21, and the 241 games of 2026-27 that the
+  nightly script had already put on disk. If NBA.com's terms have changed since, `docs/live-mode.md` is stale.
+- **600 to 900 requests a game is arithmetic, not a measurement**: one request every 10 to 15 seconds for two
+  and a half hours.
+- **Replay as live shows final data.** The feed corrects itself during a game (a shot re-credited, a foul
+  changed). A real live view would have shown the first version and then the correction; this shows only
+  what the file said at the end. The cut check cannot see that either: it cuts the finished file.
+- **A possession "starts" when the previous one ends.** In a real feed the first sign of a new possession
+  can arrive seconds later, so a live view would run a few seconds behind what this shows.
+- **By the game clock is not real time.** It leaves out everything the clock does not count: free throws,
+  timeouts, reviews, the breaks between periods.
+
 ## Verified from documentation only (nba_api docs, not a live file)
 
 - Endpoints: `cdn.nba.com/static/json/liveData/playbyplay/playbyplay_{gameId}.json` and

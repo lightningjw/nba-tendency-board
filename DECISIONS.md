@@ -1066,3 +1066,55 @@ tendency table and writes only from it. Every decision below was made without as
      the service was started by hand it was opened in a browser on that port: a cached copy of the app
      loaded, asked the service for its data files and reported a missing manifest. The service now starts
      on its own port, prints that it has no pages, and answers `GET /` with a 404 that says where the app is.
+
+## Step 3.4: live mode (2026-12-03)
+
+### Feasibility first
+282. **Live mode was not built. The answer to "reachable reliably and permissibly" is no.** The only live
+     source is the CDN feed. It refuses a cloud host and a plain desktop request (82); the route that works
+     sends a browser's headers from a home machine. A live view needs 600 to 900 requests a game. NBA.com's
+     terms, section 9 condition 6, rule out a product that presents a live or near-live play-by-play account
+     (74). Written up in `docs/live-mode.md`.
+283. **A local-only live mode was not built either.** It would be sustained, disguised polling at several
+     hundred times the nightly log's rate, and nothing here may call nba.com to test it. The roadmap's own
+     instruction for a "no" is to stop and build the fallback.
+284. **"live mode" stays in the manifest's `not_built` list**, because it is not built. The Method page now
+     says why in three short cards, and no longer says "yet".
+
+### The fallback: replay as live
+285. **It is a mode of the Replay view, in the browser, with no service.** The replay file already holds each
+     possession's numbers as the model had them before it started. Playing it forward means showing one
+     possession in progress, holding its result back for a wait, and never opening anything after it. A
+     service that drip-fed the same file would add a moving part and nothing a reader could see.
+286. **No contract change.** Nothing new is read. The contract stays 1.8.
+287. **Three paces.** By the game clock (a possession waits as long as it took off the clock, between 3 and 35
+     seconds, and its result stays up 3 seconds), four times faster, and two seconds a possession. Four times
+     faster is the default: a real pace makes a demonstration of 200 possessions two hours long.
+288. **The future is locked, the past is not.** The slider and Next stop at the possession in progress.
+     Earlier possessions can be reviewed while the game goes on, and one button returns to it.
+289. **It starts from the possession on screen**, so a reader can scrub to the fourth quarter and play from
+     there.
+290. **Guessing works as live.** Picks made while a possession is in progress are scored when its result
+     comes in. The "Show the model" button is hidden then, so the tally cannot give the result away early.
+291. **A running count of top picks right, model against baseline, with its n**, and the same caution the
+     guess tally carries: one game is far too few possessions to separate them.
+292. **It pauses when the page is left** and has a Pause button, so nothing keeps updating unattended.
+293. **The page says it is not live, every time it is on.**
+
+### What "as live" rests on
+294. **The segmenter was checked on games cut off partway**, which the roadmap asks for only if live mode is
+     built. It is here because replay as live makes the same claim: these are the possessions a segmenter fed
+     the game action by action would have produced. `tendency/prefix.py`, `python -m tendency cut-check`.
+295. **Result: 2,000 cuts in 1,549 real games, 207,309 possessions over by their cut, none changed afterward,
+     and no cut stopped the segmenter.** On the synthetic sample, 200 cuts and 20,298 possessions, none
+     changed; that run is the test in CI.
+296. **A possession is "before the cut" when its last action is inside the piece**, by position in the feed's
+     own order. Action numbers are not in that order in real files; a first version of the check that
+     compared by action number reported 299 false differences.
+297. **One rule reads the whole game, and it is now a parameter.** Whether a feed stamps rebounds with the
+     shot's clock is decided from at least ten rebounds (116). Early in a live-feed game the segmenter, left
+     to work it out, gets it wrong (13 of 115 cuts), and the tempo labels move three seconds. `segment_game`
+     takes `untimed`; None keeps the old behaviour exactly, and every existing caller passes nothing.
+298. **Not checked on a game in progress:** the dead-ball table and the coach-decision heads. The Replay view
+     shows neither.
+299. **No new dependency.**

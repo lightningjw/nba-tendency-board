@@ -24,7 +24,7 @@
 ## Stubs, and where each plugs in (`tendency/stubs/`)
 | Stub | Phase | Slots in at |
 |---|---|---|
-| `live.serve_live` | 3 | FastAPI service that serves the replay contract for a game in progress |
+| `live.serve_live` | 3 | Not built, by decision (step 3.4, docs/live-mode.md). If consent or a licensed feed ever exists: a poller, and a service that serves the replay contract for the game so far |
 
 ## Step 2.1, done 2026-11-23: the tendency layer (DECISIONS.md 86-109)
 - `tendency/tendency_layer.py` replaces the stand-in in the export. `tendencies.py` stays, only as the thing the
@@ -138,6 +138,19 @@
   - Questions that need two outcomes, two situations or all threes together are refused, not split.
   - No conversation: each question stands alone, so "and last season?" is not understood.
   - The answer sentence is a template. It is correct and it is stiff.
+
+## Step 3.4, done 2026-12-03: live mode looked at, replay as live built (DECISIONS.md 282 onward)
+- **Live mode was not built.** The feed cannot be polled without disguising requests, and the terms rule out
+  a live play-by-play product. `docs/live-mode.md` is the write-up.
+- **Replay as live** is in the app's Replay view: a finished game played forward on a timer, results held
+  back, the future locked. No service, no contract change.
+- `tendency/prefix.py` and `python -m tendency cut-check`: possessions that were over by a cut never change
+  afterward (2,000 cuts of real games, 207,309 possessions, 0 changed). `segment_game` takes `untimed` for a
+  caller that cannot wait for the game to end.
+- Left out:
+  - Any poller or live service.
+  - The dead-ball table and coach decisions on a game in progress.
+  - Corrections the feed makes mid-game: replay as live shows only the final file.
 
 ## Known weaknesses worth fixing early
 - Timeouts-left and the penalty flag use simplified rules (see ASSUMPTIONS.md).

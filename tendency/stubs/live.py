@@ -1,7 +1,10 @@
-"""Phase 3: live mode. A small FastAPI service polls tonight's game from the CDN feed, runs
-possessions.segment_game on the partial file, and serves the replay contract for the game in progress.
+"""Live mode: looked at in step 3.4 and not built. docs/live-mode.md has the reasons.
 
-Open question from the brief: whether cdn.nba.com is reachable from a cloud host at all.
+The design, should the answer ever change (written consent from NBA.com, or a licensed feed): a small
+service polls tonight's game, runs possessions.segment_game on the partial file with `untimed=True` (the
+live feed stamps rebounds with the shot's clock), runs the frozen model, and serves the replay contract
+for the game so far. The segmenter already follows a game in progress (tendency/prefix.py). What is in the
+app instead is "Play as live" in the Replay view: a finished game played forward on a timer.
 """
 from . import NotBuilt
 

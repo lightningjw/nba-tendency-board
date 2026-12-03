@@ -8,8 +8,8 @@ prediction is scored against a simple baseline on games the model never saw, and
 layer turns the same possessions into scouting-style deviations ("more corner threes after timeouts than this
 team's other possessions predict"), each with an interval and a sample size. A static web app sits on top: a
 scorecard, team tendency reports (offense with a short written summary, a defense proxy, and what the bench
-did at stoppages), a hot-hand report, a possession-by-possession replay, and an ask box that turns a
-question into one lookup in the tendency table.
+did at stoppages), a hot-hand report, a possession-by-possession replay that can also be played forward as
+if the game were live, and an ask box that turns a question into one lookup in the tendency table.
 
 **Live app:** https://nba-tendency-board-app.vercel.app/ (simulated games with placeholder teams; real results
 are in the table below, and [docs/terms-check.md](docs/terms-check.md) explains why real play-by-play is not
@@ -385,6 +385,33 @@ sends nothing anywhere until an address is set, and the rest of the site works w
 not deployed; the cheapest option found is a function in the Vercel project that already serves the app, at
 $0 a month, with the model at about a twentieth of a cent a question from list prices (DECISIONS.md 271, 279).
 
+## Live mode: not built, and what stands in for it
+
+The brief's third view was the replay driven by tonight's game. It was not built, for two reasons that
+would each be enough ([docs/live-mode.md](docs/live-mode.md)):
+
+- **The feed cannot be polled from here.** The only live source is NBA.com's CDN feed. It refuses a cloud
+  host and a plain desktop request; the client that gets through does it by presenting itself as a browser.
+  A live view needs 600 to 900 requests a game, and this project does not disguise its requests.
+- **The terms rule it out.** On a conservative reading of NBA.com's terms, a product that presents a live or
+  near-live play-by-play account of a game is not allowed.
+
+**Replay as live** is there instead. In the Replay view, "Play as live" plays a finished game forward on a
+timer: the possession in progress shows the model's numbers and no result, the result comes in after a wait,
+and nothing later can be opened. It can be paused, slowed to the game clock, and combined with "guess before
+the model". The page says each time that the game is finished.
+
+That is only honest if a segmenter fed a game action by action would have produced the same possessions. So
+finished games were cut at random actions and each piece was segmented on its own:
+
+| Games | Cuts | Possessions over by their cut | Changed afterward |
+|---|---|---|---|
+| Real, 2023-24 to 2026-27 | 2,000 in 1,549 games | 207,309 | 0 |
+| Synthetic sample (the test in CI) | 200 in 135 games | 20,298 | 0 |
+
+One rule needed the whole game (which kind of feed it is, from its rebound clocks) and is now stated by the
+caller. `python -m tendency cut-check --root data/real --cuts 200` repeats the check.
+
 ## Limits
 
 - **Retrospective so far.** The table was computed after the games were played. The stricter test is built
@@ -408,6 +435,9 @@ $0 a month, with the model at about a twentieth of a cent a question from list p
   needing two outcomes at once are refused. Its model translator is measured on sixty questions that no real
   user wrote, its answer sentence is a template, and an interval on a past season is several points wide because it allows
   for how much tendencies move.
+- **Replay as live is a finished game.** It shows the final file, so a correction the feed made during the
+  game never appears, and "by the game clock" leaves out free throws, timeouts and breaks. It shows what the
+  model would have said before each possession; it does not show that a live system was ever run.
 - **Coach decisions are descriptions.** The three decision heads say what a bench did and how well that can
   be anticipated. They do not say what it should have done, and a timeout the scorer charged is
   indistinguishable from one a coach asked for when the rules were about to stop play (those stoppages are left
@@ -557,6 +587,7 @@ tendency/             pipeline package
   defense.py          defense proxy rows: what opponents did against what they usually do; no scheme is named
   defense_validation.py  fit on half a season, predict each game of the other half, against the opponents alone
   summaries.py        the written summary above a team's table: the table as printed, the request, the check, the template
+  prefix.py           cut a finished game partway and check the possessions before the cut do not change
   ask_table.py        the table the ask box queries: every cell of every season, written as Parquet at build time
   ask.py              the ask box: the query schema, the keyword and model translators, the lookup, the sentence
   ask_service.py      the same as a FastAPI service: POST /ask
@@ -569,9 +600,9 @@ tendency/             pipeline package
   verify_fields.py    checks assumptions against a real game
   stubs/              the one thing not built: live mode
 scripts/              fetch_nba_api.py and nightly.sh, for your own machine only
-docs/                 terms check, screenshot, release notes
+docs/                 terms check, why there is no live mode, screenshot, release notes
 tests/                pytest: segmentation edge cases, leakage, ingest, models, contract, prospective log, tendency layer,
-                      stoppages and coach decisions, defense rows, written summaries, the ask box
+                      stoppages and coach decisions, defense rows, written summaries, the ask box, games cut off partway
 app/                  static front end (no build step); app/data is the bundled sample export
 ```
 
@@ -579,7 +610,7 @@ app/                  static front end (no build step); app/data is the bundled 
 
 Six views: Method (what it does, what the feed can label, the dead-ball table, the defense proxy, and its
 limits), Team report (a written summary, the tendencies, the defense rows, then what the bench did at stoppages), Replay with "guess
-before the model", Scorecard (possession predictions, coach decisions, and the half-season checks of the
+before the model" and "play as live", Scorecard (possession predictions, coach decisions, and the half-season checks of the
 tendency layer and the defense rows), Hot hand, and Ask (a question box that needs the ask service running
 and says how to start it when it is not).
 It is a plain static site: host the `app/` folder anywhere (GitHub Pages works). Served over HTTPS it installs

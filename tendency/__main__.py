@@ -8,6 +8,7 @@
     python -m tendency verify-fields <pbp.json> [<box.json>]       # check assumed feed names against one real game
     python -m tendency validate app/data                           # validate an export directory against the schemas
     python -m tendency inspect <gameId> [--only odd]               # one game's possessions beside the raw actions
+    python -m tendency cut-check --root data/real --cuts 200       # do possessions before a cut stay put? (what "as live" rests on)
     python -m tendency summarize data/real_export                  # machine-written team summaries into an export already on disk
                                                                    # (needs ANTHROPIC_API_KEY; --dry-run prints the request and sends nothing)
 
@@ -126,6 +127,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--set", choices=["written", "reworded", "all"], default="all", dest="which",
                    help="written: the thirty; reworded: the same thirty put another way by someone who had not seen the rules; all: both")
     p.add_argument("--json", action="store_true", help="print every question's result as JSON")
+    p = sub.add_parser("cut-check", help="cut finished games at random points and check the possessions before each cut do not change")
+    p.add_argument("--root", type=Path, default=REPO / "data" / "real")
+    p.add_argument("--cuts", type=int, default=200)
+    p.add_argument("--seed", type=int, default=0)
     p = sub.add_parser("inspect", help="print one game's possessions beside the raw actions that produced them")
     p.add_argument("game_id", help="ten-digit game id, e.g. 0022500001")
     p.add_argument("--root", type=Path, default=REPO / "data" / "real")
@@ -150,6 +155,11 @@ def main(argv: list[str] | None = None) -> int:
         if getattr(a, "summaries", None) == "llm":
             from .summaries import client
             client()                                       # fail now, not after the build, when there is no key
+        if a.cmd == "cut-check":
+            from . import prefix
+            res = prefix.check(a.root, a.cuts, a.seed, log=print)
+            print(prefix.describe(res))
+            return 0 if not res["changed"] and not res["errors"] else 2
         if a.cmd == "verify-fields":
             from .verify_fields import main as vf
             return vf(a.pbp, a.box)
