@@ -1118,3 +1118,32 @@ tendency table and writes only from it. Every decision below was made without as
 298. **Not checked on a game in progress:** the dead-ball table and the coach-decision heads. The Replay view
      shows neither.
 299. **No new dependency.**
+
+## Step 3.5: the write-up (2026-12-03)
+300. **The article is `docs/write-up.md`, a first draft of 1,954 words** in the eight parts the roadmap lists.
+     No draft was pasted, so this is the first one, and it is written in the author's first person.
+301. **"The current export" is the four-season one built on 2026-11-28** (`data/real_export`, contract 1.8,
+     3,931 games). Its held-out sets are the last 738 games of 2025-26 and the 241 games of 2026-27. The
+     README's results table is from the three-season build, whose held-out season is the whole of 2025-26, so
+     the article's figures differ from the README's in the third or fourth decimal. Both say the same thing.
+     The article uses one export throughout and says which.
+302. **Half-season checks in that export are still on 2025-26**, the latest complete season, as instructed.
+     The 241 games of 2026-27 were not split.
+303. **A sentence is marked `[unsure: ...]` when it rests on something that is not in a current file or that
+     was not checked for this draft.** Seven are marked: two descriptions of prior work known from the
+     brief's one-line notes, three figures about past leaks and a replaced baseline whose earlier scores no
+     longer exist anywhere, and the state of the pregame log, which lives in a checkout this work may not read.
+304. **Two counts come from the possession table, not the export, and the article says so**: games whose
+     points add up to the final score, and possessions with five a side.
+305. **Every other number was checked by script** against the export's own files after the draft was
+     written; the only figures not found there were dates, list numbers, interval levels and the marked ones.
+306. **No team or player is named**, by the brief's rule to show the league-wide picture and not single one out.
+307. **Prior work is credited for what it did**: HoopsOracle for next-shooter prediction from the same feed;
+     Cervone and colleagues for expected possession value from tracking; the SportVU classifiers for
+     coverage. The article claims the checking, not insight teams lack.
+308. **The ask box and the written summaries are left out of the article.** The roadmap's structure has no
+     place for them and the word limit is tight.
+309. **Found while checking the numbers: one game does not reconcile.** In game 0022600101 (2026-27, live
+     feed) the file's last action in feed order is a period-one end marker, so the recorded final score reads
+     34 to 33 where the boxscore says 108 to 111, and the possessions total 106 to 111, two short for the home
+     team. It is 1 game of 3,931. Not fixed here: the write-up step changes no code. Listed in NEXT.md.

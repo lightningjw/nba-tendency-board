@@ -152,7 +152,17 @@
   - The dead-ball table and coach decisions on a game in progress.
   - Corrections the feed makes mid-game: replay as live shows only the final file.
 
+## Step 3.5, done 2026-12-03: the write-up (DECISIONS.md 300 onward)
+- `docs/write-up.md`: a first draft for a team analytics audience, with seven sentences marked `[unsure: ...]`.
+  Each mark says what would settle it. The quickest to clear: read the two prior-work papers, and count the
+  nights in the pregame log.
+- Numbers are from the four-season export of 2026-11-28. If the export is rebuilt, rerun the check in
+  DECISIONS.md 305 before publishing.
+
 ## Known weaknesses worth fixing early
+- **Game 0022600101 does not reconcile** (DECISIONS.md 309): a period-one end marker arrives last in the live
+  feed's order, the recorded final score reads 34 to 33, and the possessions are two points short for the home
+  team. The other 3,930 games add up.
 - Timeouts-left and the penalty flag use simplified rules (see ASSUMPTIONS.md).
 - The finisher model renormalises independent binary scores; a ranking objective may calibrate better.
 - No tempo features (shot clock is not in the feed; possession length would leak the outcome).

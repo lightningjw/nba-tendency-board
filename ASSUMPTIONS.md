@@ -294,6 +294,13 @@ Assumed, and worth knowing:
 - **By the game clock is not real time.** It leaves out everything the clock does not count: free throws,
   timeouts, reviews, the breaks between periods.
 
+## Counted for the write-up (step 3.5, 2026-12-03), on all four seasons
+
+- Possession points add up to the final score in 3,930 of 3,931 games. The one that does not is 0022600101
+  from the live feed (DECISIONS.md 309).
+- Lineups reconstruct to five a side on 786,989 of 787,014 possessions.
+- Unexplained changes of possession: 20 of 787,014 (11 in the three archive seasons, 9 in 2026-27).
+
 ## Verified from documentation only (nba_api docs, not a live file)
 
 - Endpoints: `cdn.nba.com/static/json/liveData/playbyplay/playbyplay_{gameId}.json` and
