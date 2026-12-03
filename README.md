@@ -451,7 +451,8 @@ caller. `python -m tendency cut-check --root data/real --cuts 200` repeats the c
   The direct cdn.nba.com commands (`run`, `ingest`) are still untested.
 
 More detail: `ASSUMPTIONS.md` (what was checked against real games and what was wrong), `DECISIONS.md` (every
-choice made along the way), `NEXT.md`.
+choice made along the way), `NEXT.md`. A shorter account for an analytics audience is in
+[docs/write-up.md](docs/write-up.md) (first draft).
 
 ## Run it
 
@@ -600,7 +601,7 @@ tendency/             pipeline package
   verify_fields.py    checks assumptions against a real game
   stubs/              the one thing not built: live mode
 scripts/              fetch_nba_api.py and nightly.sh, for your own machine only
-docs/                 terms check, why there is no live mode, screenshot, release notes
+docs/                 terms check, why there is no live mode, the write-up, screenshot, release notes
 tests/                pytest: segmentation edge cases, leakage, ingest, models, contract, prospective log, tendency layer,
                       stoppages and coach decisions, defense rows, written summaries, the ask box, games cut off partway
 app/                  static front end (no build step); app/data is the bundled sample export
