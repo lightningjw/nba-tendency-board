@@ -345,9 +345,14 @@ def test_an_api_error_is_reported_and_no_key_is_an_error_at_start(table, monkeyp
     assert out["status"] == "failed" and "turned the request down (400)" in out["answer"]
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
-    with pytest.raises(ask.AskError, match="ANTHROPIC_API_KEY"):
+    with pytest.raises(ask.AskError, match="no API key in the environment"):
         ask.LLMTranslator(table)
     assert main(["ask-eval", "--translator", "llm"]) == 2
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "  ")               # exported with nothing in it: a paste that did not land
+    with pytest.raises(ask.AskError, match="set but empty"):
+        ask.LLMTranslator(table)
+    from tendency.ask_service import make_translator
+    assert make_translator(table).kind == "rules"
 
 
 def test_the_request_as_the_real_sdk_sends_it(table):
@@ -504,7 +509,7 @@ def test_the_commands(synth_run, capsys, monkeypatch):
     root = str(synth_run["root"])
     assert main(["ask", "How often do the Alders get to the rim after a timeout?", "--root", root]) == 0
     text = capsys.readouterr().out
-    assert "translated by: keyword rules (no model)" in text and "answer:       In 2091-92, after a timeout, the Sample Alders' rim share of shots is" in text
+    assert "translated by: keyword rules (no model; no API key in the environment)" in text and "answer:       In 2091-92, after a timeout, the Sample Alders' rim share of shots is" in text
     assert main(["ask", "Is anyone hurt?", "--root", root, "--json"]) == 0
     contract.validate(json.loads(capsys.readouterr().out), "ask_response")
     assert main(["ask", "Rim after timeouts for the Alders?", "--root", root, "--dry-run"]) == 0

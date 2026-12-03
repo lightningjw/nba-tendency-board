@@ -46,7 +46,13 @@ class _Budget:
 
 
 def has_key() -> bool:
-    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+    from .summaries import has_key as found
+    return found()
+
+
+def why_rules() -> str:
+    """Why `auto` chose the keyword rules, in a few words, for the command line to print."""
+    return "ANTHROPIC_API_KEY is set but empty" if "ANTHROPIC_API_KEY" in os.environ else "no API key in the environment"
 
 
 def make_translator(table: ask.Table, translator: str = "auto", model: str | None = None, effort: str | None = None, client=None):

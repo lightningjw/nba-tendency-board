@@ -306,13 +306,21 @@ def template_summary(table: dict, attempts: int = 0, rejected: int = 0) -> dict 
     return _block("template", None, table, sentences, attempts, rejected)
 
 
+def has_key() -> bool:
+    """Is there a credential in the environment? A variable that is set but blank does not count."""
+    return any((os.environ.get(v) or "").strip() for v in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"))
+
+
 def client():
     """An Anthropic client with credentials read from the environment. Raises SummaryError when there are none."""
     try:
         import anthropic
     except ImportError as e:
         raise SummaryError('the Anthropic SDK is not installed; pip install -e ".[llm]"') from e
-    if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
+    if not has_key():
+        if "ANTHROPIC_API_KEY" in os.environ:                 # exported, with nothing in it: the paste did not land
+            raise SummaryError("ANTHROPIC_API_KEY is set but empty, so the key did not reach this shell; set it again. "
+                               "`echo ${#ANTHROPIC_API_KEY}` prints its length (not the key), and a real key is about 100 characters")
         raise SummaryError("no API key in the environment; set ANTHROPIC_API_KEY (it is read from the environment and never written anywhere)")
     return anthropic.Anthropic()
 
