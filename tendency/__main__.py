@@ -244,7 +244,10 @@ def _ask_commands(a) -> int:
             import uvicorn
         except ImportError as e:
             raise ask.AskError('the service needs FastAPI and uvicorn: pip install -e ".[serve]"') from e
-        from .ask_service import DAILY_LIMIT, create_app
+        from .ask_service import DAILY_LIMIT, create_app, has_key, why_rules
+        if a.translator == "auto":
+            print("translator: " + (f"{a.model or ask.MODEL} (a key is in the environment)" if has_key()
+                                    else f"keyword rules, no model ({why_rules()})"), file=sys.stderr)
         app = create_app(path, a.translator, a.model, a.effort, a.allow_origin, DAILY_LIMIT if a.daily_limit is None else a.daily_limit)
         uvicorn.run(app, host=a.host, port=a.port, log_level="info")
         return 0
@@ -252,13 +255,14 @@ def _ask_commands(a) -> int:
     if a.dry_run:
         print(json.dumps(ask.request(a.question, table, a.model or ask.MODEL, a.effort or ask.EFFORT), indent=1, ensure_ascii=False))
         return 0
-    from .ask_service import make_translator
+    from .ask_service import has_key, make_translator, why_rules
     out = ask.ask(" ".join(a.question.split()), table, make_translator(table, a.translator, a.model, a.effort))
     if a.json:
         print(json.dumps(out, indent=1, ensure_ascii=False))
         return 0
     by = out["translated_by"]
-    print(f"translated by: {'keyword rules (no model)' if by['kind'] == 'rules' else by['model']}")
+    fell_back = f"; {why_rules()}" if by["kind"] == "rules" and a.translator == "auto" and not has_key() else ""
+    print(f"translated by: {f'keyword rules (no model{fell_back})' if by['kind'] == 'rules' else by['model']}")
     print("query:        " + (json.dumps(out["query"], ensure_ascii=False) if out["query"] else (f"refused ({out['refusal']['reason']})" if out["refusal"] else "none")))
     if out["sql"]:
         print(f"sql:          {out['sql']['text']}\n              {out['sql']['params']}")
