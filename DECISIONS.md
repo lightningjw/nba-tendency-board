@@ -1048,3 +1048,21 @@ tendency table and writes only from it. Every decision below was made without as
 277. **An empty key now says so (PR #18).** The first attempt at this run sent nothing: the key variable was
      exported blank, `ask` fell back to the keyword rules without comment and `ask-eval` said only "no API
      key". A blank variable now has its own message, and a fallback names its reason.
+
+### The cheaper model, and the port (2026-12-03)
+278. **`claude-haiku-5-5` also translated 30 of 30 written and 30 of 30 reworded questions through the API**,
+     with all twenty refusals refused for an accepted reason: the same result as `claude-opus-5-5` on every
+     question.
+279. **The ask box's default model is now `claude-haiku-5-5`** (this replaces the model in 265). The sixty
+     questions cannot tell the two models apart, and at list prices the smaller one is about a thirtieth of the
+     cost: roughly a twentieth of a cent a question against 1.5 cents (estimates from a request of about 2,700
+     tokens, not measurements). Twenty questions a day is then about 30 cents a month, and the daily cap
+     bounds a bad day at about 15 cents. `ASK_MODEL=claude-opus-5-5` or `--model` puts the larger model back.
+     Team summaries stay on `claude-opus-5-5`: that is writing, this is choosing from lists.
+280. **What this does not show.** Questions harder than these sixty may separate the two models, and none of
+     the sixty came from a real user. If the smaller model starts mistranslating questions that people
+     actually type, add them to `ask_questions.json` and run both models again before switching back.
+281. **The service's default port is 8010, not 8000.** The README serves the app on 8000, and the first time
+     the service was started by hand it was opened in a browser on that port: a cached copy of the app
+     loaded, asked the service for its data files and reported a missing manifest. The service now starts
+     on its own port, prints that it has no pages, and answers `GET /` with a 404 that says where the app is.

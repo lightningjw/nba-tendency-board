@@ -442,9 +442,9 @@ function renderAskBody() {
   if (!a.url || a.editing) {
     box.innerHTML = `<div class="sheet"><h3>${a.url ? "Change the service address" : "The ask box needs its service"}</h3>
       <p>Every other page here is a static file. This one sends your question to a small service that turns it into a query, runs it, and sends back the rows. Nothing is sent anywhere until you set an address below.</p>
-      <p class="small muted">To run it on this machine: <code>python -m tendency serve --root data/synthetic</code>, then use <code>http://127.0.0.1:8000</code>.</p>
+      <p class="small muted">To run it on this machine: <code>python -m tendency serve --root data/synthetic</code>, then use <code>http://127.0.0.1:8010</code>.</p>
       <form id="askset" class="askform"><label class="sr" for="askurl">Service address</label>
-        <input id="askurl" type="url" inputmode="url" placeholder="http://127.0.0.1:8000" value="${esc(a.url || "")}" autocomplete="off" spellcheck="false">
+        <input id="askurl" type="url" inputmode="url" placeholder="http://127.0.0.1:8010" value="${esc(a.url || "")}" autocomplete="off" spellcheck="false">
         <button class="btn primary" type="submit">Save</button>${a.url ? `<button class="btn" type="button" id="askforget">Forget it</button>` : ""}</form>
       ${a.problem ? `<p class="note">${esc(a.problem)}</p>` : ""}</div>`;
     $("#askset").addEventListener("submit", async (e) => {

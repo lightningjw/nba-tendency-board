@@ -35,7 +35,7 @@ from .summaries import _fixed1, _interval, _points
 HERE = Path(__file__).resolve().parent
 PROMPT_PATH = HERE / "prompts" / "ask_translate.txt"
 QUESTIONS_PATH = HERE / "ask_questions.json"
-MODEL = "claude-opus-5-5"
+MODEL = "claude-haiku-5-5"            # 60 of 60 on the test questions, the same as claude-opus-5-5, at about a thirtieth of the price
 EFFORT = "low"                        # the job is choosing from short lists
 MAX_TOKENS = 4000                     # thinking counts toward it; a tool call is about 100 tokens
 MAX_ATTEMPTS = 2                      # one more try when the model answers in words and calls no tool

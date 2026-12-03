@@ -406,6 +406,8 @@ def test_the_service_answers_refuses_and_turns_down_bad_input(service):
     assert c.post("/ask", json={"question": "x" * (ask.MAX_QUESTION + 1)}).status_code == 422
     assert c.post("/ask", json={}).status_code == 422 and c.get("/ask").status_code == 405
     assert c.get("/docs").status_code == 404
+    home = c.get("/")                                               # the service's address opened in a browser
+    assert home.status_code == 404 and "no pages of its own" in home.json()["detail"] and "Ask view" in home.json()["detail"]
     pre = c.options("/ask", headers={"origin": "https://example.org", "access-control-request-method": "POST", "access-control-request-headers": "content-type"})
     assert pre.status_code == 200 and pre.headers["access-control-allow-origin"] == "*"
     only = service(translator="rules", origins=["https://board.example"])
@@ -415,7 +417,7 @@ def test_the_service_answers_refuses_and_turns_down_bad_input(service):
 def test_the_service_stops_sending_questions_to_the_model_at_its_daily_limit(service):
     cl = Fake(*[tool("cannot_answer", {"reason": "injury"}) for _ in range(5)])
     c = service(translator="llm", client=cl, daily_limit=2)
-    assert c.get("/health").json()["translated_by"] == {"kind": "llm", "model": "claude-opus-5-5"}
+    assert c.get("/health").json()["translated_by"] == {"kind": "llm", "model": ask.MODEL} and ask.MODEL == "claude-haiku-5-5"
     assert [c.post("/ask", json={"question": "Is anyone hurt?"}).status_code for _ in range(4)] == [200, 200, 429, 429]
     assert len(cl.requests) == 2
     assert [service(translator="rules", daily_limit=0).post("/ask", json={"question": "Is anyone hurt?"}).status_code] == [200]     # rules cost nothing

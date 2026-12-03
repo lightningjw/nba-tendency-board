@@ -356,6 +356,7 @@ each one means.
 |---|---|---|---|
 | Keyword rules, no model | 27 of 30 | 14 of 30 | 0 of 20 |
 | `claude-opus-5-5` through the API, 2026-12-03 | 30 of 30 | 30 of 30 | 0 of 20 |
+| `claude-haiku-5-5` through the API, 2026-12-03 (the default) | 30 of 30 | 30 of 30 | 0 of 20 |
 
 **The model earns its place.** On the reworded set the keyword rules refused 10 answerable questions and
 answered 4 with the wrong situation; the model got all 16 of the questions the rules missed and none the
@@ -364,21 +365,25 @@ clean translations support an error rate under about one in twenty, not zero. Fo
 use words the prompt was later taught ("usage", "in the bonus"), so they are not blind. And every question was
 written by me or by a model, not by someone who came to the box with a question of their own. Before this
 run, a stand-in (a separate model session handed the exact request and all sixty questions at once) had
-also scored 30 and 30; it showed the prompt could be followed and little more.
+also scored 30 and 30; it showed the prompt could be followed and little more. The smaller model matched the
+larger one on every question, so it is the default: these sixty cannot tell the two apart, and it costs
+about a thirtieth as much. `ASK_MODEL=claude-opus-5-5` puts the larger one back.
 
 ```bash
 pip install -e ".[serve]"                                     # add ",llm" and a key for the model as translator
 python -m tendency ask "Which team shoots the most corner threes off turnovers?" --root data/synthetic
-python -m tendency serve --root data/synthetic                # http://127.0.0.1:8000; set that address in the app's Ask view
+python -m tendency serve --root data/synthetic                # the service, on http://127.0.0.1:8010; it has no pages
+python -m http.server 8000 -d app                             # the app, in a second terminal: open http://localhost:8000/#ask
+                                                              # and set http://127.0.0.1:8010 as the service address
 python -m tendency ask-eval                                   # the keyword baseline on both sets of thirty
 export ANTHROPIC_API_KEY=...                                  # read from the environment, never written anywhere
-python -m tendency ask-eval --translator llm                  # the same sixty through the model, about a dollar
+python -m tendency ask-eval --translator llm                  # the same sixty through the model, a few cents
 ```
 
 Without a key the service translates with the keyword rules and every reply says so. The app's Ask view
 sends nothing anywhere until an address is set, and the rest of the site works without it. The service is
 not deployed; the cheapest option found is a function in the Vercel project that already serves the app, at
-$0 a month, with the model at about 1.5 cents a question from list prices (DECISIONS.md 271).
+$0 a month, with the model at about a twentieth of a cent a question from list prices (DECISIONS.md 271, 279).
 
 ## Limits
 
