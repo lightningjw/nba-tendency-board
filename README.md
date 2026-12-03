@@ -355,14 +355,16 @@ each one means.
 | Translator | The thirty as written | The thirty reworded | Ran a query it should have refused |
 |---|---|---|---|
 | Keyword rules, no model | 27 of 30 | 14 of 30 | 0 of 20 |
-| `claude-opus-5-5` through the API | not measured | not measured | not measured |
-| Stand-in for the model (not the API) | 30 of 30 | 30 of 30 | 0 of 20 |
+| `claude-opus-5-5` through the API, 2026-12-03 | 30 of 30 | 30 of 30 | 0 of 20 |
 
-**The model has not translated a question through the API yet**: there was no key where this was built. The
-stand-in is a separate model session handed the exact request and all sixty questions at once, so it shows
-the prompt can be followed and little more. On the reworded set the keyword rules refused 10 answerable
-questions and answered 4 with the wrong situation, which is the case for a model. The model stays only if
-`ask-eval --translator llm` clearly beats 14 of 30 there and refuses all twenty refusals.
+**The model earns its place.** On the reworded set the keyword rules refused 10 answerable questions and
+answered 4 with the wrong situation; the model got all 16 of the questions the rules missed and none the
+other way, and it refused all twenty refusals for an accepted reason. Three cautions on the 60 of 60. Sixty
+clean translations support an error rate under about one in twenty, not zero. Four of the reworded questions
+use words the prompt was later taught ("usage", "in the bonus"), so they are not blind. And every question was
+written by me or by a model, not by someone who came to the box with a question of their own. Before this
+run, a stand-in (a separate model session handed the exact request and all sixty questions at once) had
+also scored 30 and 30; it showed the prompt could be followed and little more.
 
 ```bash
 pip install -e ".[serve]"                                     # add ",llm" and a key for the model as translator
@@ -398,8 +400,8 @@ $0 a month, with the model at about 1.5 cents a question from list prices (DECIS
 - **The written summaries are formulaic.** The first real run kept all 30 on the first draft, and they read
   as a choice and pairing of rows more than as writing. The bundled sample still carries templated ones.
 - **The ask box answers one row at a time, on offense only.** Defense rows, coach decisions and anything
-  needing two outcomes at once are refused. Its model translator has not been measured through the API, its
-  answer sentence is a template, and an interval on a past season is several points wide because it allows
+  needing two outcomes at once are refused. Its model translator is measured on sixty questions that no real
+  user wrote, its answer sentence is a template, and an interval on a past season is several points wide because it allows
   for how much tendencies move.
 - **Coach decisions are descriptions.** The three decision heads say what a bench did and how well that can
   be anticipated. They do not say what it should have done, and a timeout the scorer charged is

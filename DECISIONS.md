@@ -977,7 +977,8 @@ tendency table and writes only from it. Every decision below was made without as
      accepted reason. On neither set did it run a query for a question that had to be refused.
 256. **The keywords were frozen at their first run on each set.** One pattern was changed before any run
      ("defense" as a reason to refuse, because "defense in the penalty" is a situation).
-257. **The model's accuracy was not measured: there is no key here.** A stand-in was run instead: a separate
+257. **The model's accuracy was not measured: there is no key here.** (True when written; see 272 for the run
+     made after the merge.) A stand-in was run instead: a separate
      model session given the exact request (prompt, lists, tool schemas) and the sixty questions. It got 30
      of 30 on each set, with no argument outside its schema. This is weaker than a real run in four ways:
      one session saw all sixty, it is not the model the service calls, nothing went through the API, and
@@ -1024,3 +1025,26 @@ tendency table and writes only from it. Every decision below was made without as
      Either way the model is the real cost: about 1.5 cents a question on `claude-opus-5-5` from list prices
      and a request of about 2,700 tokens (an estimate, not a measurement), so 20 questions a day is about $9
      a month and the daily cap bounds a bad day at about $4.50.
+
+### The first real run (2026-12-03, after the merge; this replaces 257)
+272. **Through the API, `claude-opus-5-5` at low effort translated 30 of 30 written questions and 30 of 30
+     reworded ones.** All forty answerable questions became the expected query and all twenty refusals were
+     refused for an accepted reason. Run with `python -m tendency ask-eval --translator llm` after one single
+     question (`ask ... --translator llm`) had come back with the right query. The API accepted the request
+     as built.
+273. **The model stays (259).** On the reworded set it is 30 against the keyword baseline's 14: it got all 16
+     of the questions the keywords missed, and none went the other way. It ran no query for a question that
+     had to be refused.
+274. **Sixty of sixty is not an error rate of zero.** A true error rate of about one in twenty gives sixty
+     clean translations about one time in twenty. Four reworded questions (5, 9, 12, 20) use words the
+     prompt was taught after the stand-in run (258), so the blind count is 26 of 26 reworded and 56 of 56
+     in all. Every question was written by the author or by a model; none came from a user with a question
+     of their own, and that is the test this run cannot stand in for.
+275. **The written set cannot separate the two translators (27 against 30), as expected (259).** The
+     reworded set is what the decision rests on.
+276. **Not recorded: the cost of the run, and whether any question needed the second try.** The report does
+     not print the number of calls, and the Console shows the spend. A cheaper model (`--model
+     claude-haiku-5-5`) has not been tried.
+277. **An empty key now says so (PR #18).** The first attempt at this run sent nothing: the key variable was
+     exported blank, `ask` fell back to the keyword rules without comment and `ask-eval` said only "no API
+     key". A blank variable now has its own message, and a fallback names its reason.

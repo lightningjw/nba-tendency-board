@@ -122,15 +122,14 @@
 - `tendency/ask.py`, `ask_table.py`, `ask_service.py`, `prompts/ask_translate.txt`: a question becomes one
   lookup in `processed/ask_cells.parquet`, DuckDB runs it, and a fixed template writes one sentence from the
   rows. Six fixed refusals. The app has an Ask view behind a service address. Contract 1.8.
-- **Not done, and it is the first thing to do: the model has not translated a question through the API.**
-  There was no key here. The keyword baseline is measured (27 of 30 on the written questions, 14 of 30 on the
-  reworded ones). The model has to beat that:
+- **First real run done 2026-12-03**: `claude-opus-5-5` translated 30 of 30 written and 30 of 30 reworded
+  questions, against 27 and 14 for the keyword baseline, and refused all twenty refusals (DECISIONS.md 272
+  onward). The model stays. To repeat it, or to try a cheaper model:
   1. `pip install -e ".[llm,serve]"` and `export ANTHROPIC_API_KEY=...` (in the shell only).
-  2. `python -m tendency ask "How often do the Celtics get to the rim after a timeout?" --root data/real --dry-run`
-     prints the exact request and sends nothing.
-  3. `python -m tendency ask-eval --translator llm` translates the sixty questions (about a dollar) and prints
-     the same report as the baseline's. Add `--model claude-haiku-5-5` to see whether the cheap model is enough.
-  4. `python -m tendency serve --root data/real`, then set `http://127.0.0.1:8000` in the app's Ask view.
+  2. `python -m tendency ask-eval --translator llm` translates the sixty questions and prints the same report
+     as the baseline's. Add `--model claude-haiku-5-5` to see whether the cheap model is enough.
+  3. `python -m tendency serve --root data/real`, then set `http://127.0.0.1:8000` in the app's Ask view.
+- Not yet tried: a cheaper model, and questions typed by someone who did not write the test set.
 - Left out:
   - Deployment. The recommendation and its cost are in DECISIONS.md 271; nothing is deployed.
   - Defense rows, coach decisions and the hot-hand table are not in the ask table.

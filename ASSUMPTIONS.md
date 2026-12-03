@@ -261,11 +261,12 @@ Assumed, and worth knowing:
 
 ## The ask box (step 3.3, 2026-11-28)
 
-- **Not verified against the live API.** The request was built from the SDK's documentation and driven through
-  the installed SDK against a local transport. Three things in it have not met the API: two tools with
-  `strict` schemas that use `anyOf` with `null`, `tool_choice` `auto` with parallel calls off, and
-  `output_config.effort` `low`. If the first real question is turned down, `python -m tendency ask "..."
-  --translator llm` prints the API's reason; the request is built in one place, `ask.request`.
+- **Verified against the live API by 61 questions (2026-12-03).** The API accepted the request as built: two
+  tools with `strict` schemas that use `anyOf` with `null`, `tool_choice` `auto` with parallel calls off, and
+  `output_config.effort` `low`. Every question came back as one of the two tool calls. Not exercised by that
+  run, because none of it was seen to happen: a refusal by the model, a reply cut off at the token limit, and
+  the service's daily cap under real traffic. Whether any question needed the second try (the model answering
+  in words first) is not known: the report does not print the number of calls.
 - **`tool_choice` cannot be forced on this model family**, by the API guidance. The code does not rely on a
   call coming back: no call is a failure, never an answer.
 - **Two rows being compared are treated as independent** when the interval for their difference is made. Two
