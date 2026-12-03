@@ -131,6 +131,10 @@ select.btn { padding-right: 30px; max-width: 100%; }
 .summary sup, .tend .rowno { font: 700 0.68rem/1 var(--body); color: var(--pencil); }
 .summary sup { margin-left: 2px; }
 .tend .rowno { display: inline-block; min-width: 1.5em; margin-right: 6px; padding: 2px 4px; border: 1px solid var(--rule); border-radius: 4px; text-align: center; vertical-align: 2px; }
+/* replay as live (step 3.4) */
+.livebar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 14px; }
+.livebar select { margin-left: 6px; }
+.livenote { margin-top: 0; }
 /* ask (contract 1.8) */
 .askform { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .askform input { flex: 1 1 240px; min-width: 0; font: inherit; padding: 9px 12px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--paper); color: var(--ink); }

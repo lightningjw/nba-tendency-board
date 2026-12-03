@@ -17,6 +17,8 @@ const S = {
   teamId: null, reports: {}, gameId: null, replays: {}, idx: 0,
   guess: false, picks: {}, revealed: false, scored: new Set(),
   ask: { url: null, health: null, busy: false, question: "", last: null, problem: null, editing: false },
+  // Replay as live: a finished game played forward on a timer. `edge` is the possession in progress; `shown` says its result is in.
+  live: { on: false, playing: false, edge: 0, shown: false, speed: "x4", timer: null },
   tally: Object.fromEntries(HEADS.map((h) => [h, { n: 0, you: 0, model: 0, baseline: 0 }])),
 };
 
@@ -203,9 +205,17 @@ async function renderMethod() {
 
   ${askMethod()}
 
-  <section class="section"><h2>Not built yet</h2>
-    <p>${esc(m.not_built.join(", "))}. Teams with tracking and video vendors have richer labels than this; the point here is the method, not exclusive insight.</p>
-  </section>`;
+  ${m.not_built.includes("live mode") ? `<section class="section"><h2>Why there is no live mode</h2>
+    <div class="cols">
+      <div class="sheet"><h3>The feed cannot be polled from here</h3><p>The only live source is NBA.com's own feed. It refuses a cloud host and a plain request from a desktop; the one client that gets through does it by presenting itself as a browser. Following a game means a request every few seconds for two and a half hours, and this project does not disguise its requests.</p></div>
+      <div class="sheet"><h3>The terms bar it</h3><p>As this project reads them, NBA.com's terms allow its statistics for news reporting and for private, non-commercial use, and rule out any product or service that presents a live, near-live or archived play-by-play account of a game. A public page that follows tonight's game possession by possession is that.</p></div>
+      <div class="sheet"><h3>What is here instead</h3><p><a href="#replay">Replay</a> can play a finished game forward as if it were live: one possession at a time, the model's numbers first, the result when it comes in, and nothing after it.</p>
+        <p class="small muted">The possessions are the ones a segmenter fed the game action by action would have produced. That was checked by cutting finished games at random points: no possession that was over by the cut changed afterward.</p></div>
+    </div>
+  </section>` : ""}
+  ${m.not_built.filter((x) => x !== "live mode").length ? `<section class="section"><h2>Not built yet</h2>
+    <p>${esc(m.not_built.filter((x) => x !== "live mode").join(", "))}. Teams with tracking and video vendors have richer labels than this; the point here is the method, not exclusive insight.</p>
+  </section>` : ""}`;
 }
 
 // ---------- view: team report ----------
@@ -596,22 +606,89 @@ function tallyTable() {
   </tbody></table><p class="small muted">A few dozen possessions is far too few to separate you from the model. The scorecard uses thousands.</p>`;
 }
 
+// ---------- replay as live (step 3.4). Not a live game: the same replay file, with the future held back ----------
+const LIVE_SPEED = { clock: "By the game clock", x4: "Four times faster", quick: "Two seconds a possession" };
+
+function liveClear() { if (S.live.timer) { clearTimeout(S.live.timer); S.live.timer = null; } }
+
+// How long the possession in progress stays in progress, and how long its result stays up, in milliseconds.
+function liveWait(ps, L) {
+  if (L.shown) return { clock: 3000, x4: 900, quick: 800 }[L.speed];
+  const p = ps[L.edge], nx = ps[L.edge + 1];
+  const secs = Math.max(1, Math.min(35, nx && nx.period === p.period ? p.clock_s - nx.clock_s : p.clock_s));      // what it took off the game clock
+  return { clock: Math.max(3000, secs * 1000), x4: Math.max(800, secs * 250), quick: 1200 }[L.speed];
+}
+
+function liveSchedule() {
+  const L = S.live, rep = S.replays[S.gameId];
+  liveClear();
+  if (!L.on || !L.playing || !rep) return;
+  if (L.shown && L.edge >= rep.possessions.length - 1) { L.playing = false; return; }       // the last result is in: the game is over
+  L.timer = setTimeout(liveTick, liveWait(rep.possessions, L));
+}
+
+function liveTick() {
+  const L = S.live, rep = S.replays[S.gameId];
+  L.timer = null;
+  if (!L.on || !rep) return;
+  const following = S.idx === L.edge, p = rep.possessions[L.edge];
+  if (!L.shown) {                                          // the result comes in
+    L.shown = true;
+    if (following) {
+      if (S.guess && p.eligible && S.picks.finisher !== undefined && S.picks.ending_type !== undefined) scoreGuess(`${S.gameId}:${p.idx}`, p);
+      S.revealed = true;
+    }
+  } else {                                                 // the next possession starts
+    L.edge += 1; L.shown = false;
+    if (following) { S.idx = L.edge; S.picks = {}; S.revealed = false; }
+  }
+  if (lastView === "replay") render(); else L.playing = false;
+}
+
+// Top picks right so far, model against baseline, on the possessions whose result is in.
+function liveSoFar(rep) {
+  const L = S.live, upto = L.shown ? L.edge : L.edge - 1;
+  const t = Object.fromEntries(HEADS.map((h) => [h, { n: 0, model: 0, baseline: 0 }]));
+  const ends = head("ending_type").classes;
+  for (let i = 0; i <= upto; i++) {
+    const p = rep.possessions[i], a = p.actual;
+    if (!p.eligible) continue;
+    const truth = { finisher: a.finisher_id ? p.off_lineup.indexOf(a.finisher_id) : -1, ending_type: ends.indexOf(a.ending_type), shot_family: a.ending_type === "shot" ? FAMS.indexOf(a.shot_family) : -1 };
+    for (const h of HEADS) {
+      if (truth[h] < 0) continue;
+      t[h].n += 1;
+      t[h].model += argmax(p.pred[h].model) === truth[h] ? 1 : 0;
+      t[h].baseline += argmax(p.pred[h].baseline) === truth[h] ? 1 : 0;
+    }
+  }
+  if (!HEADS.some((h) => t[h].n)) return `<p class="small muted">No result is in yet.</p>`;
+  const cell = (k, n) => (n ? `${k} of ${n}` : "none yet");
+  return `<table class="tally"><thead><tr><th>Top pick right so far</th><th>Model</th><th>Baseline</th></tr></thead><tbody>
+    ${HEADS.map((h) => `<tr><td>${esc(head(h).label)}</td><td>${cell(t[h].model, t[h].n)}</td><td>${cell(t[h].baseline, t[h].n)}</td></tr>`).join("")}
+  </tbody></table><p class="small muted">One game is far too few possessions to separate the model from its baseline. The scorecard uses thousands.</p>`;
+}
+
 async function renderReplay() {
   const games = S.games.games;
   if (!games.length) { $("#view").innerHTML = `<div class="sheet"><h2>Replay</h2><p>No held-out games were exported. Run the pipeline on a longer date range.</p></div>`; return; }
   if (!S.gameId) S.gameId = games[0].game_id;
   const rep = await loadReplay(S.gameId);
   const n = rep.possessions.length;
-  S.idx = Math.max(0, Math.min(n - 1, S.idx));
+  const L = S.live;
+  if (L.on) L.edge = Math.max(0, Math.min(n - 1, L.edge));
+  S.idx = Math.max(0, Math.min(L.on ? L.edge : n - 1, S.idx));       // as live, nothing past the possession in progress can be opened
   const p = rep.possessions[S.idx], key = `${S.gameId}:${p.idx}`;
+  const pending = L.on && S.idx === L.edge && !L.shown;               // this possession is in progress: its result is not in
+  const over = L.on && L.shown && L.edge === n - 1;
   const home = team(rep.home_team_id), away = team(rep.away_team_id), off = team(p.off_team_id);
   const hiding = S.guess && p.eligible && !S.revealed && !S.scored.has(key);
   const a = p.actual, endClasses = head("ending_type").classes;
-  const hit = { finisher: a.finisher_id ? p.off_lineup.indexOf(a.finisher_id) : -1, ending_type: endClasses.indexOf(a.ending_type), shot_family: a.ending_type === "shot" ? FAMS.indexOf(a.shot_family) : -1 };
+  const hit = pending ? { finisher: -1, ending_type: -1, shot_family: -1 }
+    : { finisher: a.finisher_id ? p.off_lineup.indexOf(a.finisher_id) : -1, ending_type: endClasses.indexOf(a.ending_type), shot_family: a.ending_type === "shot" ? FAMS.indexOf(a.shot_family) : -1 };
   const labels = { finisher: p.off_lineup.map(player), ending_type: head("ending_type").class_labels, shot_family: head("shot_family").class_labels };
   // Heads added after the first three (contract 1.3): shown when this export predicts them, never part of the guess.
   const extraHeads = S.manifest.heads.filter((h) => !HEADS.includes(h.id) && p.pred && p.pred[h.id]);
-  for (const h of extraHeads) { labels[h.id] = h.class_labels; hit[h.id] = a[h.id] ? h.classes.indexOf(a[h.id]) : -1; }
+  for (const h of extraHeads) { labels[h.id] = h.class_labels; hit[h.id] = !pending && a[h.id] ? h.classes.indexOf(a[h.id]) : -1; }
   const option = (h, i, lab) => `<button data-pick="${h}" data-i="${i}" aria-pressed="${S.picks[h] === i}">${esc(lab)}</button>`;
 
   const panel = (h, extraTop = "") => {
@@ -630,6 +707,7 @@ async function renderReplay() {
     <p class="muted">${SPLIT[rep.split]}. The models never trained on this game.</p></div>
     <label class="small">Game<br><select class="btn" id="game">${games.map((g) => `<option value="${g.game_id}" ${g.game_id === S.gameId ? "selected" : ""}>${day(g.tipoff_utc)}: ${esc(team(g.away.team_id).tricode)} ${g.away.score} at ${esc(team(g.home.team_id).tricode)} ${g.home.score}</option>`).join("")}</select></label></div>
 
+  ${L.on ? `<p class="note livenote"><strong>Replay as live.</strong> A finished game played forward on a timer, with everything after the possession in progress held back. It is not a live game. <a href="#method">Why there is no live mode.</a></p>` : ""}
   <div class="scorebug" aria-label="Score before this possession">
     <div class="side away ${p.off_team_id === rep.away_team_id ? "has" : ""}"><span>${esc(away.tricode)}</span><span>${p.away_score}</span></div>
     <div class="mid"><b>${periodName(p.period)} ${clock(p.clock_s)}</b>${esc(off.tricode)} ball</div>
@@ -637,9 +715,15 @@ async function renderReplay() {
   </div>
   <div class="stepper">
     <button class="btn" id="prev" ${S.idx === 0 ? "disabled" : ""}>Previous</button>
-    <input type="range" id="scrub" min="0" max="${n - 1}" value="${S.idx}" aria-label="Possession">
-    <button class="btn primary" id="next" ${S.idx === n - 1 ? "disabled" : ""}>Next</button>
-    <span class="small muted">Possession ${S.idx + 1} of ${n}</span>
+    <input type="range" id="scrub" min="0" max="${L.on ? L.edge : n - 1}" value="${S.idx}" aria-label="Possession">
+    <button class="btn primary" id="next" ${S.idx === (L.on ? L.edge : n - 1) ? "disabled" : ""}>Next</button>
+    <span class="small muted">Possession ${S.idx + 1} of ${n}${L.on && S.idx < L.edge ? `, ${L.edge - S.idx} behind` : ""}</span>
+  </div>
+  <div class="livebar">
+    <label class="switch"><input type="checkbox" id="live" ${L.on ? "checked" : ""}> Play as live</label>
+    ${L.on ? `${over ? `<span class="small muted">Final. Every result is in.</span>` : `<button class="btn" id="liveplay">${L.playing ? "Pause" : "Resume"}</button>`}
+      <label class="small">Pace <select class="btn" id="livespeed">${Object.entries(LIVE_SPEED).map(([k, v]) => `<option value="${k}" ${k === L.speed ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      ${S.idx < L.edge ? `<button class="btn primary" id="liveback">Back to the possession in progress</button>` : ""}` : ""}
   </div>
   <ul class="ctx" aria-label="Situation before the possession">
     <li>${START[p.start_type]}</li>
@@ -650,26 +734,42 @@ async function renderReplay() {
   <div class="sheet" style="margin-bottom:18px">
     <div class="guessbar">
       <label class="switch"><input type="checkbox" id="guess" ${S.guess ? "checked" : ""}> Guess before the model</label>
-      ${hiding ? `<button class="btn primary" id="reveal" ${canReveal ? "" : "disabled"}>Show the model</button>` : ""}
+      ${hiding && !pending ? `<button class="btn primary" id="reveal" ${canReveal ? "" : "disabled"}>Show the model</button>` : ""}
       ${HEADS.some((h) => S.tally[h].n) ? `<button class="btn" id="reset">Reset my tally</button>` : ""}
       <ul class="key"><li><i class="k-model"></i>model</li><li><i class="k-base"></i>baseline</li><li><i class="k-actual"></i>what happened</li></ul>
     </div>
     ${S.guess ? tallyTable() : ""}
-    <div aria-live="polite">${hiding ? `<div class="outcome none">The outcome and the model's numbers are hidden until you pick.</div>` : `<div class="outcome${p.eligible ? "" : " none"}">${esc(actualText(p) + actualExtra(p))}</div>`}</div>
+    ${L.on ? liveSoFar(rep) : ""}
+    <div aria-live="polite">${pending ? `<div class="outcome none">${hiding ? "In progress. Pick before the result comes in; your picks are scored when it does." : "In progress. The result is not in yet; the numbers below are what the model had before the possession started."}</div>`
+      : hiding ? `<div class="outcome none">The outcome and the model's numbers are hidden until you pick.</div>` : `<div class="outcome${p.eligible ? "" : " none"}">${esc(actualText(p) + actualExtra(p))}</div>`}</div>
   </div>
 
   <div class="heads">
     ${panel("finisher")}${panel("ending_type")}
-    ${panel("shot_family", p.eligible && !hiding ? court(p.pred.shot_family.model, a.ending_type === "shot" ? a.shot_family : null, "Model probability by shot zone") : "")}
+    ${panel("shot_family", p.eligible && !hiding ? court(p.pred.shot_family.model, !pending && a.ending_type === "shot" ? a.shot_family : null, "Model probability by shot zone") : "")}
     ${extraHeads.map((h) => panel(h.id)).join("")}
   </div>
-  ${hiding ? `<p style="margin-top:16px"><button class="btn primary" id="reveal2" ${canReveal ? "" : "disabled"}>Show the model</button> <span class="small muted">${canReveal ? "" : "Pick a finisher and an ending first."}</span></p>` : ""}`;
+  ${hiding && !pending ? `<p style="margin-top:16px"><button class="btn primary" id="reveal2" ${canReveal ? "" : "disabled"}>Show the model</button> <span class="small muted">${canReveal ? "" : "Pick a finisher and an ending first."}</span></p>` : ""}`;
 
   const go = (i) => { S.idx = i; S.picks = {}; S.revealed = false; render(); };
   $("#prev").addEventListener("click", () => go(S.idx - 1));
   $("#next").addEventListener("click", () => go(S.idx + 1));
   $("#scrub").addEventListener("change", (e) => go(Number(e.target.value)));
-  $("#game").addEventListener("change", (e) => { S.gameId = e.target.value; go(0); });
+  $("#game").addEventListener("change", (e) => { S.gameId = e.target.value; liveClear(); L.edge = 0; L.shown = false; go(0); });
+  $("#live").addEventListener("change", (e) => {
+    liveClear();
+    L.on = e.target.checked; L.playing = L.on; L.edge = S.idx; L.shown = false;     // it starts from the possession on screen
+    S.picks = {}; S.revealed = false;
+    render();
+  });
+  if (L.on) {
+    const pl = $("#liveplay");
+    if (pl) pl.addEventListener("click", () => { L.playing = !L.playing; liveClear(); render(); });
+    $("#livespeed").addEventListener("change", (e) => { L.speed = e.target.value; liveClear(); render(); });
+    const bk = $("#liveback");
+    if (bk) bk.addEventListener("click", () => { S.idx = L.edge; S.picks = {}; S.revealed = L.shown; render(); });
+    if (L.playing && !L.timer) liveSchedule();              // a click re-renders the page; it must not restart the wait
+  }
   $("#guess").addEventListener("change", (e) => { S.guess = e.target.checked; S.picks = {}; S.revealed = false; render(); });
   document.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => {
     const h = b.dataset.pick, i = Number(b.dataset.i);
@@ -914,6 +1014,7 @@ async function render() {
   const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "method";
   document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.view === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   document.title = `${{ method: "Method", team: "Team report", replay: "Replay", scorecard: "Scorecard", hothand: "Hot hand", ask: "Ask" }[view]} | Tendency Board`;
+  if (view !== "replay" && S.live.playing) { liveClear(); S.live.playing = false; }      // as live pauses when its page is left
   const keep = view === lastView ? window.scrollY : 0;
   try { await RENDER[view](); } catch (e) { showError(e); }
   if (view !== lastView) { lastView = view; window.scrollTo(0, 0); } else window.scrollTo(0, keep);
