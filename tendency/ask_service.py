@@ -1,6 +1,6 @@
 """The ask box as a small web service (FastAPI). One endpoint does the work: POST /ask.
 
-    python -m tendency serve --root data/synthetic            # local, on http://127.0.0.1:8000
+    python -m tendency serve --root data/synthetic            # local, on http://127.0.0.1:8010
     uvicorn tendency.ask_service:from_env --factory           # a host: configured by the environment, below
 
 POST /ask  {"question": "..."}  ->  the query that was run, the rows it got and one sentence written
@@ -10,7 +10,7 @@ reading and who translates, so the app can show it and a host can probe it.
 Environment, read by `from_env`:
     ASK_TABLE           path to ask_cells.parquet (required)
     ASK_TRANSLATOR      auto (default) | llm | rules.  auto = llm when a key is set, else rules
-    ASK_MODEL           model for llm (default claude-opus-5-5)
+    ASK_MODEL           model for llm (default claude-haiku-5-5)
     ASK_EFFORT          low (default) | medium | high
     ASK_ALLOW_ORIGINS   comma-separated origins allowed to call from a browser (default *)
     ASK_DAILY_LIMIT     questions sent to the model per UTC day before the service answers 429 (default 300)
@@ -26,6 +26,9 @@ from pathlib import Path
 from . import CONTRACT_VERSION, ask
 
 DAILY_LIMIT = 300
+PORT = 8010                           # not 8000: that is where `python -m http.server 8000 -d app` serves the app itself
+NO_PAGES = ("This is the ask service. It answers POST /ask and GET /health and has no pages of its own. "
+            "Serve the app from another port (python -m http.server 8000 -d app), open its Ask view, and set this address there.")
 
 
 class _Budget:
@@ -75,6 +78,10 @@ def create_app(table_path: Path | str, translator: str = "auto", model: str | No
     budget = _Budget(daily_limit)
     app = FastAPI(title="Tendency Board ask box", version=CONTRACT_VERSION, docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=origins or ["*"], allow_methods=["GET", "POST"], allow_headers=["content-type"])
+
+    @app.get("/")
+    def root() -> dict:                                                 # someone opened the service's address in a browser
+        raise HTTPException(404, NO_PAGES)                              # a 404, so a browser's cache never keeps this in place of a page
 
     @app.get("/health")
     def health() -> dict:

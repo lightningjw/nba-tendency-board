@@ -128,8 +128,10 @@
   1. `pip install -e ".[llm,serve]"` and `export ANTHROPIC_API_KEY=...` (in the shell only).
   2. `python -m tendency ask-eval --translator llm` translates the sixty questions and prints the same report
      as the baseline's. Add `--model claude-haiku-5-5` to see whether the cheap model is enough.
-  3. `python -m tendency serve --root data/real`, then set `http://127.0.0.1:8000` in the app's Ask view.
-- Not yet tried: a cheaper model, and questions typed by someone who did not write the test set.
+  3. `python -m tendency serve --root data/real` (port 8010), and in a second terminal `python -m http.server
+     8000 -d app`; open http://localhost:8000/#ask and set `http://127.0.0.1:8010` there.
+- `claude-haiku-5-5` also got 60 of 60 and is now the default (DECISIONS.md 278 onward).
+- Not yet tried: questions typed by someone who did not write the test set.
 - Left out:
   - Deployment. The recommendation and its cost are in DECISIONS.md 271; nothing is deployed.
   - Defense rows, coach decisions and the hot-hand table are not in the ask table.

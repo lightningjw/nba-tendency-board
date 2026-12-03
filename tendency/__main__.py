@@ -14,7 +14,7 @@
 Ask box (see tendency/ask.py):
     python -m tendency ask-table --root data/real                  # write the table the ask box queries, from possessions already on disk
     python -m tendency ask "How often do the Alders get to the rim after a timeout?" --root data/synthetic
-    python -m tendency serve --root data/synthetic                 # the service the app's Ask view calls (needs the `serve` extra)
+    python -m tendency serve --root data/synthetic                 # the service the app's Ask view calls, on port 8010 (needs the `serve` extra)
     python -m tendency ask-eval [--translator llm]                 # accuracy on the thirty test questions; llm needs ANTHROPIC_API_KEY
 
 Prospective log (see tendency/prospective.py):
@@ -103,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--table", type=Path, default=None, help="path to ask_cells.parquet, in place of --root")
         p.add_argument("--translator", choices=["auto", "llm", "rules"], default="auto",
                        help="who turns the question into a query. auto (default): the model when ANTHROPIC_API_KEY is set, else keyword rules")
-        p.add_argument("--model", default=None, help="model for llm (default: claude-opus-5-5)")
+        p.add_argument("--model", default=None, help="model for llm (default: claude-haiku-5-5)")
         p.add_argument("--effort", choices=["low", "medium", "high"], default=None, help="default: low")
 
     p = sub.add_parser("ask-table", help="write the table the ask box queries, from the possession table already on disk")
@@ -116,12 +116,12 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("serve", help="run the ask service the app's Ask view calls")
     asking(p)
     p.add_argument("--host", default="127.0.0.1")
-    p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--port", type=int, default=None, help="default 8010 (8000 is left for the app itself)")
     p.add_argument("--allow-origin", action="append", default=None, help="an origin allowed to call from a browser; repeat for more (default: any)")
     p.add_argument("--daily-limit", type=int, default=None, help="questions sent to the model per UTC day (default 300)")
     p = sub.add_parser("ask-eval", help="translate the thirty test questions and report how many became the expected query")
     p.add_argument("--translator", choices=["llm", "rules"], default="rules")
-    p.add_argument("--model", default=None, help="model for llm (default: claude-opus-5-5)")
+    p.add_argument("--model", default=None, help="model for llm (default: claude-haiku-5-5)")
     p.add_argument("--effort", choices=["low", "medium", "high"], default=None, help="default: low")
     p.add_argument("--set", choices=["written", "reworded", "all"], default="all", dest="which",
                    help="written: the thirty; reworded: the same thirty put another way by someone who had not seen the rules; all: both")
@@ -244,12 +244,14 @@ def _ask_commands(a) -> int:
             import uvicorn
         except ImportError as e:
             raise ask.AskError('the service needs FastAPI and uvicorn: pip install -e ".[serve]"') from e
-        from .ask_service import DAILY_LIMIT, create_app, has_key, why_rules
+        from .ask_service import DAILY_LIMIT, PORT, create_app, has_key, why_rules
+        port = a.port or PORT
+        print(f"ask service: http://{a.host}:{port} (it has no pages; set this address in the app's Ask view)", file=sys.stderr)
         if a.translator == "auto":
             print("translator: " + (f"{a.model or ask.MODEL} (a key is in the environment)" if has_key()
                                     else f"keyword rules, no model ({why_rules()})"), file=sys.stderr)
         app = create_app(path, a.translator, a.model, a.effort, a.allow_origin, DAILY_LIMIT if a.daily_limit is None else a.daily_limit)
-        uvicorn.run(app, host=a.host, port=a.port, log_level="info")
+        uvicorn.run(app, host=a.host, port=port, log_level="info")
         return 0
     table = ask.Table(path)
     if a.dry_run:
