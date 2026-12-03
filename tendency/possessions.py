@@ -303,8 +303,15 @@ def _repair_period_lineup(period_actions: list[dict], carried: set[int], team: i
     return set(lineup), True
 
 
-def segment_game(pbp: dict, box: dict) -> tuple[list[dict], dict]:
-    """Return (possession rows, game info). Raises FeedShapeError on an unusable file."""
+def segment_game(pbp: dict, box: dict, untimed: bool | None = None) -> tuple[list[dict], dict]:
+    """Return (possession rows, game info). Raises FeedShapeError on an unusable file.
+
+    A game cut off partway segments like the same stretch of the whole game: a possession whose last
+    action is in the file comes out the same whatever follows it (`tendency/prefix.py` checks that).
+    One rule reads the whole game, which is whether the feed stamps a defensive rebound with the missed
+    shot's clock. `untimed` states the answer for a caller that cannot wait for the game to end; left
+    as None it is worked out from the actions, as it always was.
+    """
     meta = game_meta(box)
     try:
         raw_actions = pbp[F.GAME][F.ACTIONS]
@@ -450,7 +457,7 @@ def segment_game(pbp: dict, box: dict) -> tuple[list[dict], dict]:
         cur["off"] = team
 
     ft_kind = free_throw_kinds(actions)
-    rebound_lag = F.UNTIMED_REBOUND_LAG_S if untimed_rebounds(actions) else 0.0
+    rebound_lag = F.UNTIMED_REBOUND_LAG_S if (untimed_rebounds(actions) if untimed is None else untimed) else 0.0
 
     def and_one_follows(i: int, team: int) -> bool:
         """Is the made basket at index i followed by a single free throw that belongs to the same possession?
